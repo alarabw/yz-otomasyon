@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mini Quiz - IT & Programlama</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0f0f1a;--surface:#1a1a2e;--card:#22223a;--card-hover:#2a2a4a;
+  --text:#e0e0e0;--text-muted:#888;--accent:#6c63ff;--accent2:#a78bfa;
+  --success:#00c9a7;--danger:#ff6b6b;--warning:#fbbf24;
+  --shadow:0 8px 32px rgba(0,0,0,.4);--radius:16px;
+}
+[data-theme="light"]{
+  --bg:#f0f2f5;--surface:#fff;--card:#fff;--card-hover:#f7f7ff;
+  --text:#1a1a2e;--text-muted:#666;--shadow:0 4px 20px rgba(0,0,0,.08);
+}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;transition:all .3s;padding:20px}
+.top-bar{display:flex;justify-content:space-between;align-items:center;max-width:700px;margin:0 auto 24px;gap:10px}
+.back-btn{
+  display:inline-flex;align-items:center;gap:6px;padding:10px 18px;
+  background:var(--surface);color:var(--text);border:none;border-radius:12px;
+  cursor:pointer;font-size:.95rem;text-decoration:none;box-shadow:var(--shadow);transition:all .3s;
+}
+.back-btn:hover{transform:translateX(-3px)}
+.theme-toggle{
+  background:var(--surface);border:none;color:var(--text);width:44px;height:44px;
+  border-radius:50%;cursor:pointer;font-size:20px;box-shadow:var(--shadow);transition:all .3s;
+}
+.theme-toggle:hover{transform:scale(1.1)}
+h1{
+  text-align:center;font-size:clamp(1.4rem,4vw,2rem);font-weight:800;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  margin-bottom:6px;
+}
+.subtitle{text-align:center;color:var(--text-muted);margin-bottom:30px;font-size:.95rem}
+.container{max-width:700px;margin:0 auto}
+/* Topic selection */
+#topicScreen{text-align:center}
+.topic-cards{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+.topic-card{
+  background:var(--surface);border-radius:var(--radius);padding:30px 36px;
+  cursor:pointer;box-shadow:var(--shadow);transition:all .3s;
+  border:2px solid transparent;min-width:200px;text-align:center;
+}
+.topic-card:hover{transform:translateY(-4px);border-color:var(--accent)}
+.topic-icon{font-size:2.5rem;margin-bottom:10px}
+.topic-name{font-size:1.1rem;font-weight:700}
+.topic-desc{font-size:.85rem;color:var(--text-muted);margin-top:6px}
+/* Quiz */
+#quizScreen{display:none}
+.quiz-header{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:20px;flex-wrap:wrap;gap:10px;
+}
+.quiz-progress{display:flex;align-items:center;gap:10px;font-size:.9rem}
+.progress-bar{width:150px;height:8px;background:var(--card);border-radius:4px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .3s;border-radius:4px}
+.quiz-timer{
+  display:flex;align-items:center;gap:6px;font-size:1rem;font-weight:700;
+  padding:8px 16px;background:var(--surface);border-radius:10px;
+}
+.quiz-timer.urgent{color:var(--danger);animation:blink .5s infinite alternate}
+@keyframes blink{to{opacity:.5}}
+.quiz-score{
+  padding:8px 16px;background:var(--surface);border-radius:10px;
+  font-weight:700;font-size:.95rem;
+}
+/* Question card */
+.question-card{
+  background:var(--surface);border-radius:var(--radius);padding:32px;
+  box-shadow:var(--shadow);margin-bottom:20px;
+  animation:slideIn .4s ease;
+}
+@keyframes slideIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+.q-number{font-size:.85rem;color:var(--accent);font-weight:700;margin-bottom:10px}
+.q-text{font-size:1.15rem;font-weight:600;line-height:1.5;margin-bottom:24px}
+.options{display:flex;flex-direction:column;gap:10px}
+.option{
+  padding:14px 20px;background:var(--card);border:2px solid transparent;
+  border-radius:12px;cursor:pointer;transition:all .25s;font-size:.95rem;
+  display:flex;align-items:center;gap:12px;
+}
+.option:hover:not(.disabled){background:var(--card-hover);border-color:rgba(108,99,255,.3)}
+.option.selected{border-color:var(--accent);background:rgba(108,99,255,.1)}
+.option.correct{border-color:var(--success);background:rgba(0,201,167,.12)}
+.option.wrong{border-color:var(--danger);background:rgba(255,107,107,.12)}
+.option.disabled{cursor:default;opacity:.7}
+.option-letter{
+  width:32px;height:32px;border-radius:50%;background:var(--card-hover);
+  display:flex;align-items:center;justify-content:center;font-weight:700;
+  font-size:.85rem;flex-shrink:0;
+}
+.option.correct .option-letter{background:var(--success);color:#fff}
+.option.wrong .option-letter{background:var(--danger);color:#fff}
+/* Explanation */
+.explanation{
+  margin-top:16px;padding:16px 20px;border-radius:12px;font-size:.9rem;line-height:1.5;
+  display:none;
+}
+.explanation.show{display:block;animation:slideIn .3s ease}
+.explanation.correct-exp{background:rgba(0,201,167,.1);border-left:4px solid var(--success)}
+.explanation.wrong-exp{background:rgba(255,107,107,.1);border-left:4px solid var(--danger)}
+.next-btn{
+  display:none;width:100%;padding:14px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#fff;border:none;border-radius:12px;cursor:pointer;font-size:1rem;
+  font-weight:700;transition:all .3s;margin-top:16px;
+}
+.next-btn.show{display:block}
+.next-btn:hover{transform:translateY(-2px);box-shadow:0 4px 15px rgba(108,99,255,.4)}
+/* Result */
+#resultScreen{display:none;text-align:center}
+.result-card{
+  background:var(--surface);border-radius:var(--radius);padding:40px;
+  box-shadow:var(--shadow);margin-bottom:20px;
+}
+.result-emoji{font-size:4rem;margin-bottom:16px}
+.result-title{font-size:1.8rem;font-weight:800;margin-bottom:8px}
+.result-score{font-size:1.2rem;color:var(--text-muted);margin-bottom:24px}
+.result-bar{
+  width:100%;max-width:300px;height:12px;background:var(--card);
+  border-radius:6px;margin:0 auto 24px;overflow:hidden;
+}
+.result-fill{height:100%;border-radius:6px;transition:width 1s ease}
+.result-msg{font-size:1rem;line-height:1.6;color:var(--text-muted);margin-bottom:28px}
+.result-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.result-btn{
+  padding:12px 28px;border-radius:12px;border:none;cursor:pointer;
+  font-size:.95rem;font-weight:600;transition:all .3s;
+}
+.result-btn:hover{transform:translateY(-2px)}
+.retry-btn{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+.home-btn{background:var(--card);color:var(--text);border:1px solid rgba(255,255,255,.1)}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="top-bar">
+    <a href="../index.html" class="back-btn">← Geri</a>
+    <button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+  </div>
+  <h1>🧠 Mini Quiz</h1>
+  <p class="subtitle">IT meslekleri ve programlama bilgini test et!</p>
+
+  <!-- Topic Selection -->
+  <div id="topicScreen">
+    <div class="topic-cards">
+      <div class="topic-card" onclick="startQuiz('it')">
+        <div class="topic-icon">💼</div>
+        <div class="topic-name">IT Meslekleri</div>
+        <div class="topic-desc">İngilizce IT terimleri ve meslekleri</div>
+      </div>
+      <div class="topic-card" onclick="startQuiz('prog')">
+        <div class="topic-icon">💻</div>
+        <div class="topic-name">Temel Programlama</div>
+        <div class="topic-desc">Programlama kavramları ve temelleri</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quiz Screen -->
+  <div id="quizScreen">
+    <div class="quiz-header">
+      <div class="quiz-progress">
+        <span id="qProgress">1/10</span>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+      <div class="quiz-timer" id="timer">⏱️ <span id="timerText">30</span></div>
+      <div class="quiz-score">⭐ <span id="scoreText">0</span></div>
+    </div>
+    <div class="question-card" id="questionCard">
+      <div class="q-number" id="qNumber"></div>
+      <div class="q-text" id="qText"></div>
+      <div class="options" id="options"></div>
+      <div class="explanation" id="explanation"></div>
+      <button class="next-btn" id="nextBtn" onclick="nextQuestion()">Sonraki Soru →</button>
+    </div>
+  </div>
+
+  <!-- Result Screen -->
+  <div id="resultScreen">
+    <div class="result-card">
+      <div class="result-emoji" id="resultEmoji"></div>
+      <div class="result-title" id="resultTitle"></div>
+      <div class="result-score" id="resultScore"></div>
+      <div class="result-bar"><div class="result-fill" id="resultFill"></div></div>
+      <div class="result-msg" id="resultMsg"></div>
+      <div class="result-btns">
+        <button class="result-btn retry-btn" onclick="location.reload()">🔄 Tekrar Dene</button>
+        <button class="result-btn home-btn" onclick="backToTopics()">📚 Konu Seç</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Theme
+function toggleTheme(){
+  const t=document.documentElement.getAttribute('data-theme')==='light'?'':'light';
+  document.documentElement.setAttribute('data-theme',t);
+  document.querySelector('.theme-toggle').textContent=t==='light'?'☀️':'🌙';
+  localStorage.setItem('theme',t);
+}
+(()=>{const s=localStorage.getItem('theme');if(s){document.documentElement.setAttribute('data-theme',s);document.querySelector('.theme-toggle').textContent=s==='light'?'☀️':'🌙';}})();
+
+// Questions
+const questions={
+  it:[
+    {q:"'Full Stack Developer' ne anlama gelir?",opts:["Hem frontend hem backend geliştirme yapan kişi","Sadece veritabanı yöneten kişi","Sadece mobil uygulama geliştiren kişi","Ağ güvenliği uzmanı"],ans:0,exp:"Full Stack Developer, bir uygulamanın hem ön yüz (frontend) hem de arka yüz (backend) geliştirmesini yapabilen geliştiriciye denir."},
+    {q:"'DevOps Engineer' pozisyonunun temel görevi nedir?",opts:["Yazılım geliştirme ve operasyon süreçlerini entegre etmek","Logo ve grafik tasarlamak","Müşteri desteği sağlamak","Satış stratejileri oluşturmak"],ans:0,exp:"DevOps Engineer, yazılım geliştirme (Development) ve BT operasyonlarını (Operations) birleştirerek sürekli entegrasyon ve dağıtım süreçlerini yönetir."},
+    {q:"'UX Designer' hangi alanla ilgilenir?",opts:["Kullanıcı deneyimi tasarımı","Veritabanı yönetimi","Ağ güvenliği","Donanım tamiri"],ans:0,exp:"UX (User Experience) Designer, kullanıcıların bir ürünle etkileşim deneyimini araştırır, tasarlar ve iyileştirir."},
+    {q:"'Scrum Master' Agile metodolojisinde ne yapar?",opts:["Takımın Scrum süreçlerini kolaylaştırır ve engelleri kaldırır","Sadece kod yazar","Müşterilerle fiyat pazarlığı yapar","Sunucu donanımını yönetir"],ans:0,exp:"Scrum Master, Scrum çerçevesini takıma öğretir, toplantıları yönetir ve takımın önündeki engelleri kaldırmaya çalışır."},
+    {q:"'Data Scientist' hangi becerilere sahip olmalıdır?",opts:["İstatistik, programlama ve makine öğrenimi","Sadece Excel kullanmak","Sadece web tasarımı","Sadece donanım bilgisi"],ans:0,exp:"Data Scientist; istatistik, programlama (Python/R), makine öğrenimi ve veri görselleştirme becerilerine sahip olmalıdır."},
+    {q:"'CI/CD' kısaltması neyi ifade eder?",opts:["Continuous Integration / Continuous Deployment","Computer Interface / Cloud Database","Central Intelligence / Cyber Defense","Code Inspector / Cache Driver"],ans:0,exp:"CI/CD, sürekli entegrasyon (kodun sık birleştirilmesi) ve sürekli dağıtım (otomatik deploy) süreçlerini ifade eder."},
+    {q:"'SRE (Site Reliability Engineer)' ne iş yapar?",opts:["Sistemlerin güvenilirliğini ve çalışma süresini sağlar","Web sitesi içerik yazar","Grafik tasarım yapar","Satış raporları hazırlar"],ans:0,exp:"SRE, Google'ın öncülük ettiği bir disiplindir. Yazılım mühendisliği yaklaşımıyla sistem yönetimi yaparak servis güvenilirliğini sağlar."},
+    {q:"'Penetration Tester' ne anlama gelir?",opts:["Sistemlerin güvenlik açıklarını test eden uzman","Yazılım test eden kişi","Veri tabanı yöneticisi","Proje yöneticisi"],ans:0,exp:"Penetration Tester (Sızma Testi Uzmanı), bir sistemin güvenlik açıklarını bulmak için kontrollü saldırılar gerçekleştirir."},
+    {q:"'Product Owner' Agile'da hangi rolü üstlenir?",opts:["Ürün gereksinimlerini ve öncelikleri belirler","Sadece test yapar","Sunucuları yönetir","Şirketin muhasebesini tutar"],ans:0,exp:"Product Owner, müşteri ihtiyaçlarını anlayarak ürün backlog'unu yönetir ve geliştirme takımına öncelikleri belirler."},
+    {q:"'Cloud Architect' hangi alanla ilgilenir?",opts:["Bulut bilişim altyapısını tasarlar ve yönetir","Hava durumu tahmini yapar","Bina mimarisi çizer","Grafik tasarım yapar"],ans:0,exp:"Cloud Architect, AWS, Azure, GCP gibi bulut platformlarında altyapıyı tasarlar, güvenlik ve ölçeklenebilirlik stratejilerini belirler."},
+    {q:"'QA Engineer' ne anlama gelir?",opts:["Yazılım kalite güvence mühendisi","Çevre mühendisi","Ses mühendisi","İnşaat mühendisi"],ans:0,exp:"QA (Quality Assurance) Engineer, yazılımın kalitesini sağlamak için test planları oluşturur, testleri yürütür ve hataları raporlar."},
+    {q:"'Backend Developer' temel olarak ne geliştirir?",opts:["Sunucu tarafı mantığı, API ve veritabanı işlemleri","Kullanıcı arayüzü görselleri","Mobil uygulama ikonları","Sosyal medya içerikleri"],ans:0,exp:"Backend Developer, sunucu tarafındaki iş mantığını, API'leri, veritabanı işlemlerini ve güvenlik katmanlarını geliştirir."},
+  ],
+  prog:[
+    {q:"Bir 'değişken' (variable) nedir?",opts:["Bellekte veri saklamak için kullanılan isimlendirilmiş alan","Bir döngü türü","Bir programlama dili","Bir işletim sistemi"],ans:0,exp:"Değişken, programda veri saklamak için kullanılan ve bir isimle erişilen bellek alanıdır. Örneğin: x = 5"},
+    {q:"'if-else' yapısı ne işe yarar?",opts:["Koşullu dallanma sağlar","Döngü oluşturur","Fonksiyon tanımlar","Dosya okur"],ans:0,exp:"if-else yapısı, belirli bir koşulun doğru veya yanlış olmasına göre farklı kod bloklarının çalıştırılmasını sağlar."},
+    {q:"'for' döngüsü ne zaman kullanılır?",opts:["Belirli sayıda tekrar gereken işlemler için","Sadece hata ayıklamada","Yalnızca dosya okumada","Yalnızca veri tabanı sorgularında"],ans:0,exp:"for döngüsü, kaç kez tekrar edeceği bilinen durumlarda kullanılır. Örneğin: for i in range(10) ifadesi 10 kez tekrar eder."},
+    {q:"'Array' (dizi) veri yapısının özelliği nedir?",opts:["Aynı türden verileri sıralı şekilde depolar","Sadece metin depolar","Rastgele erişim imkânı yoktur","Yalnızca 2 eleman alabilir"],ans:0,exp:"Array, aynı türden verileri ardışık bellek konumlarında depolar ve indeks ile hızlı erişim (O(1)) sağlar."},
+    {q:"'Function' (fonksiyon) kullanmanın avantajı nedir?",opts:["Kod tekrarını önler ve modülerlik sağlar","Programı yavaşlatır","Sadece matematik işlemleri içindir","Değişken tanımlamayı engeller"],ans:0,exp:"Fonksiyonlar, tekrar eden kod bloklarını bir kez yazıp defalarca çağırmayı sağlayarak kodun okunabilirliğini ve bakımını kolaylaştırır."},
+    {q:"Python'da 'list' ve 'tuple' arasındaki temel fark nedir?",opts:["List değiştirilebilir, tuple değiştirilemez","İkisi de aynıdır","Tuple daha hızlıdır ve list yavaştır sadece","List sadece sayı tutar"],ans:0,exp:"List (liste) mutable yani değiştirilebilirken, tuple immutable yani oluşturulduktan sonra değiştirilemez. Bu fark, performans ve güvenlik açısından önemlidir."},
+    {q:"'OOP' (Nesne Yönelimli Programlama) temel prensipleri nelerdir?",opts:["Kapsülleme, kalıtım, çok biçimlilik, soyutlama","Sadece döngüler","Sadece fonksiyonlar","Sadece değişkenler"],ans:0,exp:"OOP'nin 4 temel prensibi: Encapsulation (Kapsülleme), Inheritance (Kalıtım), Polymorphism (Çok Biçimlilik) ve Abstraction (Soyutlama)."},
+    {q:"'Algorithm' (algoritma) nedir?",opts:["Bir problemi çözmek için adım adım talimatlar","Bir programlama dili","Bir donanım parçası","Bir veri tabanı türü"],ans:0,exp:"Algoritma, belirli bir problemi çözmek veya bir görevi yerine getirmek için izlenen sonlu, sıralı ve kesin adımlar bütünüdür."},
+    {q:"'Boolean' veri tipi hangi değerleri alır?",opts:["True (doğru) ve False (yanlış)","Sadece sayılar","Sadece metinler","Sınırsız değer"],ans:0,exp:"Boolean veri tipi yalnızca iki değer alır: True (doğru) veya False (yanlış). Koşul ifadelerinde ve mantıksal işlemlerde kullanılır."},
+    {q:"'Big O Notation' ne amaçla kullanılır?",opts:["Algoritmaların zaman ve alan karmaşıklığını ifade etmek","Büyük dosyaları sıkıştırmak","Veritabanlarını yedeklemek","Ekran çözünürlüğünü belirlemek"],ans:0,exp:"Big O Notasyonu, bir algoritmanın girdi boyutu büyüdükçe ne kadar süre veya bellek kullanacağını ifade eden matematiksel bir gösterimdir. Örneğin O(n), O(n²), O(log n)."},
+    {q:"'Recursion' (özyineleme) nedir?",opts:["Bir fonksiyonun kendini çağırması","Bir döngü türü","Bir veri yapısı","Bir tasarım kalıbı"],ans:0,exp:"Recursion, bir fonksiyonun kendi kendini çağırmasıdır. Her özyinelemede bir 'base case' (temel durum) olmalıdır, yoksa sonsuz döngüye girer."},
+    {q:"'Git' ne işe yarar?",opts:["Versiyon kontrol sistemidir","Bir programlama dilidir","Bir web tarayıcıdır","Bir veritabanıdır"],ans:0,exp:"Git, kaynak kodundaki değişiklikleri takip eden dağıtık bir versiyon kontrol sistemidir. Branch, merge, commit gibi özelliklerle ekip çalışmasını kolaylaştırır."},
+  ]
+};
+
+let currentTopic='',currentQuestions=[],currentIndex=0,score=0,timerInterval=null,timeLeft=30,answered=false;
+
+function shuffle(arr){
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+
+function startQuiz(topic){
+  currentTopic=topic;
+  // Shuffle and pick 10
+  currentQuestions=shuffle(questions[topic]).slice(0,10);
+  // Shuffle options for each question
+  currentQuestions=currentQuestions.map(q=>{
+    const correctText=q.opts[q.ans];
+    const shuffled=shuffle(q.opts);
+    const newAns=shuffled.indexOf(correctText);
+    return {...q,opts:shuffled,ans:newAns};
+  });
+  currentIndex=0;score=0;
+  document.getElementById('topicScreen').style.display='none';
+  document.getElementById('quizScreen').style.display='block';
+  document.getElementById('resultScreen').style.display='none';
+  loadQuestion();
+}
+
+function loadQuestion(){
+  answered=false;
+  timeLeft=30;
+  clearInterval(timerInterval);
+  const q=currentQuestions[currentIndex];
+  document.getElementById('qNumber').textContent=`Soru ${currentIndex+1} / ${currentQuestions.length}`;
+  document.getElementById('qProgress').textContent=`${currentIndex+1}/${currentQuestions.length}`;
+  document.getElementById('progressFill').style.width=`${((currentIndex)/currentQuestions.length)*100}%`;
+  document.getElementById('qText').textContent=q.q;
+  document.getElementById('scoreText').textContent=score;
+
+  const letters=['A','B','C','D'];
+  document.getElementById('options').innerHTML=q.opts.map((opt,i)=>
+    `<div class="option" onclick="selectAnswer(${i})" id="opt${i}">
+      <span class="option-letter">${letters[i]}</span>
+      <span>${esc(opt)}</span>
+    </div>`
+  ).join('');
+
+  document.getElementById('explanation').className='explanation';
+  document.getElementById('explanation').innerHTML='';
+  document.getElementById('nextBtn').className='next-btn';
+
+  // Animate card
+  const card=document.getElementById('questionCard');
+  card.style.animation='none';
+  card.offsetHeight;
+  card.style.animation='slideIn .4s ease';
+
+  startTimer();
+}
+
+function startTimer(){
+  const el=document.getElementById('timerText');
+  const wrap=document.getElementById('timer');
+  el.textContent=timeLeft;
+  wrap.classList.remove('urgent');
+  timerInterval=setInterval(()=>{
+    timeLeft--;
+    el.textContent=timeLeft;
+    if(timeLeft<=10) wrap.classList.add('urgent');
+    if(timeLeft<=0){
+      clearInterval(timerInterval);
+      if(!answered) timeUp();
+    }
+  },1000);
+}
+
+function timeUp(){
+  answered=true;
+  const q=currentQuestions[currentIndex];
+  document.querySelectorAll('.option').forEach((el,i)=>{
+    el.classList.add('disabled');
+    if(i===q.ans) el.classList.add('correct');
+  });
+  showExplanation(false,q);
+  document.getElementById('nextBtn').className='next-btn show';
+}
+
+function selectAnswer(idx){
+  if(answered)return;
+  answered=true;
+  clearInterval(timerInterval);
+  const q=currentQuestions[currentIndex];
+  const correct=idx===q.ans;
+  if(correct) score+=10;
+  document.getElementById('scoreText').textContent=score;
+
+  document.querySelectorAll('.option').forEach((el,i)=>{
+    el.classList.add('disabled');
+    if(i===q.ans) el.classList.add('correct');
+    if(i===idx && !correct) el.classList.add('wrong');
+  });
+
+  showExplanation(correct,q);
+  document.getElementById('nextBtn').className='next-btn show';
+}
+
+function showExplanation(correct,q){
+  const el=document.getElementById('explanation');
+  el.className=`explanation show ${correct?'correct-exp':'wrong-exp'}`;
+  el.innerHTML=correct
+    ?`✅ <strong>Doğru!</strong> ${q.exp}`
+    :`❌ <strong>Yanlış!</strong> Doğru cevap: <strong>${q.opts[q.ans]}</strong><br>${q.exp}`;
+}
+
+function nextQuestion(){
+  currentIndex++;
+  if(currentIndex>=currentQuestions.length){showResult();return;}
+  loadQuestion();
+}
+
+function showResult(){
+  document.getElementById('quizScreen').style.display='none';
+  document.getElementById('resultScreen').style.display='block';
+  const max=currentQuestions.length*10;
+  const pct=Math.round((score/max)*100);
+  let emoji,title,msg;
+  if(pct>=90){emoji='🏆';title='Muhteşem!';msg='Sen bu konunun uzmanısın! Bilgin çok sağlam.';}
+  else if(pct>=70){emoji='🎉';title='Harika!';msg='Çok iyi gidiyorsun, birkaç konuyu tekrar edersen mükemmel olursun!';}
+  else if(pct>=50){emoji='👍';title='İyi!';msg='Fena değil! Biraz daha pratik yaparak daha iyi olabilirsin.';}
+  else if(pct>=30){emoji='📚';title='Çalışmalısın!';msg='Temel kavramları tekrar gözden geçirmeni öneririm.';}
+  else{emoji='💪';title='Pes Etme!';msg='Herkes bir yerden başlar. Konuları tekrar çalışıp yeniden dene!';}
+
+  document.getElementById('resultEmoji').textContent=emoji;
+  document.getElementById('resultTitle').textContent=title;
+  document.getElementById('resultScore').textContent=`${score} / ${max} puan (${pct}%)`;
+  document.getElementById('resultMsg').textContent=msg;
+  const fill=document.getElementById('resultFill');
+  fill.style.width='0%';
+  fill.style.background=pct>=70?'var(--success)':pct>=50?'var(--warning)':'var(--danger)';
+  setTimeout(()=>fill.style.width=`${pct}%`,100);
+}
+
+function backToTopics(){
+  document.getElementById('topicScreen').style.display='block';
+  document.getElementById('quizScreen').style.display='none';
+  document.getElementById('resultScreen').style.display='none';
+}
+
+function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+</script>
+</body>
+</html>

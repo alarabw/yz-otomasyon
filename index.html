@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YZ Otomasyon Araçları</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0f0f1a;--surface:#1a1a2e;--card:#22223a;--card-hover:#2a2a4a;
+  --text:#e0e0e0;--text-muted:#888;--accent1:#6c63ff;--accent2:#00c9a7;--accent3:#ff6b6b;
+  --shadow:0 8px 32px rgba(0,0,0,.4);--radius:20px;
+}
+[data-theme="light"]{
+  --bg:#f0f2f5;--surface:#ffffff;--card:#ffffff;--card-hover:#f7f7ff;
+  --text:#1a1a2e;--text-muted:#666;--shadow:0 8px 32px rgba(0,0,0,.1);
+}
+body{
+  font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+  background:var(--bg);color:var(--text);min-height:100vh;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  transition:background .3s,color .3s;padding:20px;
+}
+.theme-toggle{
+  position:fixed;top:20px;right:20px;background:var(--surface);border:none;
+  color:var(--text);width:48px;height:48px;border-radius:50%;cursor:pointer;
+  font-size:22px;box-shadow:var(--shadow);transition:all .3s;z-index:100;
+  display:flex;align-items:center;justify-content:center;
+}
+.theme-toggle:hover{transform:scale(1.1)}
+header{text-align:center;margin-bottom:50px}
+header h1{
+  font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;
+  background:linear-gradient(135deg,var(--accent1),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;margin-bottom:12px;
+}
+header p{color:var(--text-muted);font-size:1.05rem;max-width:500px}
+.cards{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  gap:28px;max-width:1000px;width:100%;
+}
+.card{
+  background:var(--card);border-radius:var(--radius);padding:40px 32px;
+  text-decoration:none;color:var(--text);box-shadow:var(--shadow);
+  transition:all .35s cubic-bezier(.4,0,.2,1);position:relative;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;text-align:center;
+  border:1px solid rgba(255,255,255,.05);
+}
+.card:hover{transform:translateY(-8px);background:var(--card-hover)}
+.card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:4px;
+  border-radius:var(--radius) var(--radius) 0 0;
+}
+.card:nth-child(1)::before{background:linear-gradient(90deg,#6c63ff,#a78bfa)}
+.card:nth-child(2)::before{background:linear-gradient(90deg,#00c9a7,#00e5ff)}
+.card:nth-child(3)::before{background:linear-gradient(90deg,#ff6b6b,#ffa07a)}
+.card-icon{
+  font-size:3.2rem;margin-bottom:18px;
+  width:80px;height:80px;border-radius:20px;
+  display:flex;align-items:center;justify-content:center;
+}
+.card:nth-child(1) .card-icon{background:rgba(108,99,255,.15)}
+.card:nth-child(2) .card-icon{background:rgba(0,201,167,.15)}
+.card:nth-child(3) .card-icon{background:rgba(255,107,107,.15)}
+.card h2{font-size:1.35rem;font-weight:700;margin-bottom:10px}
+.card p{color:var(--text-muted);font-size:.92rem;line-height:1.5}
+.card .arrow{
+  margin-top:18px;font-size:1.2rem;opacity:.4;transition:all .3s;
+}
+.card:hover .arrow{opacity:1;transform:translateX(6px)}
+footer{
+  margin-top:60px;color:var(--text-muted);font-size:.85rem;text-align:center;
+}
+</style>
+</head>
+<body>
+<button class="theme-toggle" onclick="toggleTheme()" title="Tema Değiştir">🌙</button>
+<header>
+  <h1>🚀 YZ Otomasyon Araçları</h1>
+  <p>Yapay zekâ destekli verimlilik araçlarınız tek bir yerde</p>
+</header>
+<div class="cards">
+  <a href="planlayici/index.html" class="card">
+    <div class="card-icon">📋</div>
+    <h2>Akıllı Planlayıcı</h2>
+    <p>Enerji seviyenize göre görevlerinizi akıllıca sıralayın, Pomodoro ile odaklanın</p>
+    <span class="arrow">→</span>
+  </a>
+  <a href="code-ghost/index.html" class="card">
+    <div class="card-icon">🔍</div>
+    <h2>Code Ghost</h2>
+    <p>Kodunuzun otopsisini yapın, hataları dedektif gibi tespit edin</p>
+    <span class="arrow">→</span>
+  </a>
+  <a href="quiz/index.html" class="card">
+    <div class="card-icon">🧠</div>
+    <h2>Mini Quiz</h2>
+    <p>IT meslekleri ve programlama bilginizi test edin</p>
+    <span class="arrow">→</span>
+  </a>
+</div>
+<footer>
+  <p>© 2026 YZ Otomasyon Araçları</p>
+</footer>
+<script>
+function toggleTheme(){
+  const t=document.documentElement.getAttribute('data-theme')==='light'?'':'light';
+  document.documentElement.setAttribute('data-theme',t);
+  document.querySelector('.theme-toggle').textContent=t==='light'?'☀️':'🌙';
+  localStorage.setItem('theme',t);
+}
+(function(){
+  const s=localStorage.getItem('theme');
+  if(s){document.documentElement.setAttribute('data-theme',s);
+    document.querySelector('.theme-toggle').textContent=s==='light'?'☀️':'🌙';
+  }
+})();
+</script>
+</body>
+</html>

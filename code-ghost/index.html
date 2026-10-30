@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Code Ghost - Kod Dedektifi</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0a12;--surface:#12121e;--card:#1a1a2a;--card2:#222236;
+  --text:#c8d6e5;--text-muted:#636e7b;--accent:#00e5ff;--accent2:#6c63ff;
+  --danger:#ff6b6b;--success:#00c9a7;--warning:#fbbf24;
+  --shadow:0 8px 32px rgba(0,0,0,.5);--radius:14px;
+  --code-bg:#0d1117;--line-bg:#161b22;--gutter:#30363d;
+}
+[data-theme="light"]{
+  --bg:#f0f2f5;--surface:#fff;--card:#fff;--card2:#f8f9fa;
+  --text:#1a1a2e;--text-muted:#666;--shadow:0 4px 20px rgba(0,0,0,.08);
+  --code-bg:#f6f8fa;--line-bg:#fff;--gutter:#d0d7de;
+}
+body{
+  font-family:'Cascadia Code','Fira Code','Consolas',monospace;
+  background:var(--bg);color:var(--text);min-height:100vh;
+  transition:all .3s;padding:20px;
+}
+.top-bar{display:flex;justify-content:space-between;align-items:center;max-width:900px;margin:0 auto 24px;gap:10px}
+.back-btn{
+  display:inline-flex;align-items:center;gap:6px;padding:10px 18px;
+  background:var(--surface);color:var(--text);border:none;border-radius:12px;
+  cursor:pointer;font-size:.9rem;text-decoration:none;box-shadow:var(--shadow);
+  transition:all .3s;font-family:inherit;
+}
+.back-btn:hover{transform:translateX(-3px)}
+.theme-toggle{
+  background:var(--surface);border:none;color:var(--text);width:44px;height:44px;
+  border-radius:50%;cursor:pointer;font-size:20px;box-shadow:var(--shadow);transition:all .3s;
+}
+.theme-toggle:hover{transform:scale(1.1)}
+h1{
+  text-align:center;font-size:clamp(1.4rem,4vw,2rem);font-weight:800;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  margin-bottom:6px;
+}
+.subtitle{text-align:center;color:var(--text-muted);margin-bottom:28px;font-size:.9rem}
+.container{max-width:900px;margin:0 auto}
+/* Editor */
+.editor-box{
+  background:var(--code-bg);border-radius:var(--radius);overflow:hidden;
+  box-shadow:var(--shadow);margin-bottom:20px;border:1px solid var(--gutter);
+}
+.editor-header{
+  display:flex;align-items:center;gap:8px;padding:12px 16px;
+  background:var(--surface);border-bottom:1px solid var(--gutter);
+}
+.dot{width:12px;height:12px;border-radius:50%}
+.dot.r{background:#ff5f57}.dot.y{background:#febc2e}.dot.g{background:#28c840}
+.editor-header span{flex:1;text-align:center;font-size:.8rem;color:var(--text-muted)}
+textarea{
+  width:100%;min-height:280px;padding:20px;border:none;outline:none;resize:vertical;
+  background:var(--code-bg);color:var(--text);font-family:inherit;font-size:.9rem;
+  line-height:1.7;tab-size:4;
+}
+.btn-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:28px}
+.autopsy-btn{
+  flex:1;min-width:200px;padding:14px 28px;
+  background:linear-gradient(135deg,var(--accent2),var(--accent));
+  color:#fff;border:none;border-radius:12px;cursor:pointer;font-size:1rem;
+  font-weight:700;font-family:inherit;transition:all .3s;
+}
+.autopsy-btn:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,229,255,.3)}
+.clear-btn{
+  padding:14px 22px;background:var(--surface);color:var(--text);border:1px solid var(--gutter);
+  border-radius:12px;cursor:pointer;font-size:.9rem;font-family:inherit;transition:all .3s;
+}
+.clear-btn:hover{border-color:var(--danger);color:var(--danger)}
+/* Results */
+#results{display:none}
+.gauge-section{
+  background:var(--surface);border-radius:var(--radius);padding:28px;
+  margin-bottom:24px;box-shadow:var(--shadow);text-align:center;
+}
+.gauge-section h3{margin-bottom:20px;font-size:1rem}
+.gauge{position:relative;width:200px;height:110px;margin:0 auto 10px;overflow:hidden}
+.gauge svg{width:200px;height:110px}
+.gauge-score{
+  position:absolute;bottom:4px;left:50%;transform:translateX(-50%);
+  font-size:2rem;font-weight:800;
+}
+.gauge-label{color:var(--text-muted);font-size:.85rem}
+/* Issues */
+.issues-section{background:var(--surface);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow);margin-bottom:24px}
+.issues-section h3{margin-bottom:16px;font-size:1rem}
+.issue{
+  background:var(--card);border-radius:12px;padding:16px 20px;margin-bottom:12px;
+  border-left:4px solid var(--danger);
+}
+.issue.warn{border-left-color:var(--warning)}
+.issue.info{border-left-color:var(--accent)}
+.issue-line{font-size:.8rem;color:var(--danger);font-weight:700;margin-bottom:4px}
+.issue.warn .issue-line{color:var(--warning)}
+.issue.info .issue-line{color:var(--accent)}
+.issue-msg{font-size:.9rem;line-height:1.5}
+.issue-code{
+  background:var(--code-bg);padding:10px 14px;border-radius:8px;margin-top:8px;
+  font-size:.82rem;overflow-x:auto;border:1px solid var(--gutter);color:var(--danger);
+}
+.no-issues{text-align:center;padding:30px;color:var(--success);font-size:1rem}
+/* Highlighted code view */
+.code-view{
+  background:var(--code-bg);border-radius:var(--radius);overflow:hidden;
+  box-shadow:var(--shadow);margin-bottom:24px;border:1px solid var(--gutter);
+}
+.code-view-header{padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--gutter);font-size:.85rem;color:var(--text-muted)}
+.code-lines{padding:12px 0;overflow-x:auto}
+.code-line{display:flex;padding:1px 0;min-height:24px;font-size:.85rem;line-height:1.7}
+.code-line.error-line{background:rgba(255,107,107,.12)}
+.code-gutter{
+  width:48px;text-align:right;padding-right:14px;color:var(--text-muted);
+  user-select:none;flex-shrink:0;opacity:.5;
+}
+.code-content{flex:1;padding-right:16px;white-space:pre}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="top-bar">
+    <a href="../index.html" class="back-btn">← Geri</a>
+    <button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+  </div>
+  <h1>🔍 Code Ghost</h1>
+  <p class="subtitle">Kodunuzun otopsisini yapan dijital dedektif</p>
+
+  <div class="editor-box">
+    <div class="editor-header">
+      <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+      <span>kod-dosyasi.py</span>
+    </div>
+    <textarea id="codeInput" placeholder="Kodunuzu buraya yapıştırın...&#10;&#10;Örnek:&#10;for i in range(n):&#10;    for j in range(n):&#10;        print(i, j)&#10;&#10;while True:&#10;    pass" spellcheck="false"></textarea>
+  </div>
+
+  <div class="btn-row">
+    <button class="autopsy-btn" onclick="analyze()">🔬 Otopsi Yap</button>
+    <button class="clear-btn" onclick="clearAll()">🗑️ Temizle</button>
+  </div>
+
+  <div id="results">
+    <div class="gauge-section">
+      <h3>📊 Performans Skoru</h3>
+      <div class="gauge">
+        <svg viewBox="0 0 200 110">
+          <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="var(--gutter)" stroke-width="14" stroke-linecap="round"/>
+          <path id="gaugeArc" d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="var(--success)" stroke-width="14" stroke-linecap="round" stroke-dasharray="0 251"/>
+        </svg>
+        <div class="gauge-score" id="gaugeScore">100</div>
+      </div>
+      <p class="gauge-label" id="gaugeLabel">Mükemmel!</p>
+    </div>
+    <div class="code-view" id="codeView">
+      <div class="code-view-header">📄 Otopsi Raporu - İşaretli Kod</div>
+      <div class="code-lines" id="codeLines"></div>
+    </div>
+    <div class="issues-section" id="issuesSection">
+      <h3>🕵️ Dedektifin Bulguları</h3>
+      <div id="issuesList"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Theme
+function toggleTheme(){
+  const t=document.documentElement.getAttribute('data-theme')==='light'?'':'light';
+  document.documentElement.setAttribute('data-theme',t);
+  document.querySelector('.theme-toggle').textContent=t==='light'?'☀️':'🌙';
+  localStorage.setItem('theme',t);
+}
+(()=>{const s=localStorage.getItem('theme');if(s){document.documentElement.setAttribute('data-theme',s);document.querySelector('.theme-toggle').textContent=s==='light'?'☀️':'🌙';}})();
+
+function clearAll(){
+  document.getElementById('codeInput').value='';
+  document.getElementById('results').style.display='none';
+}
+
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+function analyze(){
+  const code=document.getElementById('codeInput').value;
+  if(!code.trim()){alert('Lütfen analiz edilecek kod yapıştırın!');return;}
+  const lines=code.split('\n');
+  const issues=[];
+  let score=100;
+
+  // Track variable declarations vs usage (simple heuristic)
+  const declared=new Map();
+  const used=new Set();
+
+  lines.forEach((line,i)=>{
+    const ln=i+1;
+    const trimmed=line.trim();
+
+    // Nested loops -> O(n²)
+    if(/^\s*(for|while)\b/.test(line)){
+      // Check if inside another loop by looking at indentation
+      const indent=line.search(/\S/);
+      for(let j=i-1;j>=0;j--){
+        const prevIndent=lines[j].search(/\S/);
+        if(prevIndent>=0 && prevIndent<indent && /^\s*(for|while)\b/.test(lines[j])){
+          issues.push({line:ln,type:'error',
+            msg:`🚨 Dedektif diyor ki: "Satır ${ln}'de iç içe döngü tespit ettim! Bu bir O(n²) zaman karmaşıklığı suçu! Performans katili burada gizleniyor. Mümkünse bu döngüleri birleştir ya da bir hash map kullan, yoksa kullanıcılar çay demleyene kadar bekler!"`,
+            code:line
+          });
+          score-=15;break;
+        }
+      }
+    }
+
+    // while True / while(true) - infinite loop risk
+    if(/while\s*(\(?\s*True\s*\)?|true\s*\)?|\(\s*1\s*\)|\(\s*true\s*\))/.test(trimmed)){
+      issues.push({line:ln,type:'warn',
+        msg:`⚠️ Dedektif diyor ki: "Satır ${ln}'de 'while True' döngüsü buldum! Bu bir sonsuz döngü şüphelisi! İçeride bir 'break' veya çıkış koşulu yoksa, programın sonsuza dek koşacak. CPU fanlarının çığlık atmasını istemiyorsan, bir kaçış planı ekle!"`,
+        code:line
+      });
+      score-=10;
+    }
+
+    // Missing colon after if/else/elif/for/while/def/class (Python)
+    if(/^(if|elif|else|for|while|def|class|try|except|finally|with)\b/.test(trimmed) && !trimmed.endsWith(':') && !trimmed.endsWith('{') && !trimmed.endsWith('\\') && !trimmed.includes(':')){
+      issues.push({line:ln,type:'error',
+        msg:`🔴 Dedektif diyor ki: "Satır ${ln}'de iki nokta üst üste (:) kayıp! Python'da '${trimmed.split(/\s/)[0]}' ifadesinden sonra ':' koymayı unuttun galiba. Bu, 'SyntaxError' denen o meşhur suçluyu çağırır!"`,
+        code:line
+      });
+      score-=10;
+    }
+
+    // Unmatched parentheses
+    const opens=(line.match(/\(/g)||[]).length;
+    const closes=(line.match(/\)/g)||[]).length;
+    if(opens!==closes){
+      issues.push({line:ln,type:'error',
+        msg:`🔴 Dedektif diyor ki: "Satır ${ln}'de parantez dengesizliği var! ${opens} tane '(' ama ${closes} tane ')' sayıyorum. Bu parantezler birbirini kaybetmiş! Onları tekrar birleştir, yoksa derleyici sinirlenecek!"`,
+        code:line
+      });
+      score-=8;
+    }
+
+    // Unmatched brackets
+    const openB=(line.match(/\[/g)||[]).length;
+    const closeB=(line.match(/\]/g)||[]).length;
+    if(openB!==closeB){
+      issues.push({line:ln,type:'warn',
+        msg:`⚠️ Dedektif diyor ki: "Satır ${ln}'de köşeli parantez dengesizliği! ${openB} tane '[' vs ${closeB} tane ']'. Diziler ağlıyor!"`,
+        code:line
+      });
+      score-=5;
+    }
+
+    // Unmatched braces
+    const openC=(line.match(/\{/g)||[]).length;
+    const closeC=(line.match(/\}/g)||[]).length;
+    if(openC!==closeC){
+      issues.push({line:ln,type:'warn',
+        msg:`⚠️ Dedektif diyor ki: "Satır ${ln}'de süslü parantez dengesizliği! Bloklar kapanmadan bırakılmış. Bu kod evden çıkmış ama kapıyı kapatmayı unutmuş!"`,
+        code:line
+      });
+      score-=5;
+    }
+
+    // eval() usage
+    if(/\beval\s*\(/.test(trimmed)){
+      issues.push({line:ln,type:'error',
+        msg:`🚨 Dedektif diyor ki: "Satır ${ln}'de eval() kullanımı tespit edildi! Bu, güvenlik dünyasının en aranan suçlularından biri. Kod enjeksiyonuna kapı açıyor. Lütfen daha güvenli alternatifler kullan!"`,
+        code:line
+      });
+      score-=12;
+    }
+
+    // console.log / print debugging
+    if(/\b(console\.log|print)\s*\(/.test(trimmed)){
+      const m=trimmed.match(/\b(console\.log|print)/)[1];
+      issues.push({line:ln,type:'info',
+        msg:`💡 Dedektif diyor ki: "Satır ${ln}'de '${m}' çağrısı var. Debug izleri mi bıraktın yoksa? Prodüksiyona gitmeden bunları temizlemeyi unutma, yoksa loglar roman olur!"`,
+        code:line
+      });
+      score-=2;
+    }
+
+    // == instead of === (JS)
+    if(/[^=!<>]==[^=]/.test(line) && !/===/.test(line)){
+      issues.push({line:ln,type:'warn',
+        msg:`⚠️ Dedektif diyor ki: "Satır ${ln}'de '==' kullanılmış. JavaScript'te bu tip zorlamalı karşılaştırma yapıyor. '===' kullanırsan daha güvenli olur, çünkü '1' == 1 true döner ama '1' === 1 false döner!"`,
+        code:line
+      });
+      score-=3;
+    }
+
+    // var usage (JS)
+    if(/\bvar\s+/.test(trimmed)){
+      issues.push({line:ln,type:'info',
+        msg:`💡 Dedektif diyor ki: "Satır ${ln}'de 'var' kullanımı var! 2026'da hâlâ 'var' mı? 'let' veya 'const' kullanmak daha modern ve güvenli. 'var' hoisting tuzaklarıyla dolu!"`,
+        code:line
+      });
+      score-=2;
+    }
+
+    // Variable tracking (simple = assignment, not == or ===)
+    const varMatch=trimmed.match(/^(?:let|const|var|int|float|str|bool|string|double)\s+(\w+)/);
+    if(varMatch) declared.set(varMatch[1],ln);
+    const assignMatch=trimmed.match(/^(\w+)\s*=[^=]/);
+    if(assignMatch && !['if','else','elif','for','while','def','class','return','import','from','try','except','print'].includes(assignMatch[1])){
+      if(!declared.has(assignMatch[1])) declared.set(assignMatch[1],ln);
+    }
+    // Track usage
+    const words=line.match(/\b[a-zA-Z_]\w*\b/g)||[];
+    words.forEach(w=>used.add(w));
+  });
+
+  // Check unused variables
+  declared.forEach((ln,name)=>{
+    // Count occurrences: if only appears once (declaration), it's unused
+    const regex=new RegExp('\\b'+name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','g');
+    const matches=code.match(regex)||[];
+    if(matches.length<=1 && !['_','__'].includes(name)){
+      issues.push({line:ln,type:'warn',
+        msg:`⚠️ Dedektif diyor ki: "Satır ${ln}'de tanımlanan '${name}' değişkeni bir daha hiç kullanılmamış! Bu değişken yalnız ve üzgün. Ya kullan ya da sahneden çıkar!"`,
+        code:lines[ln-1]
+      });
+      score-=3;
+    }
+  });
+
+  // TODO/FIXME/HACK comments
+  lines.forEach((line,i)=>{
+    if(/\b(TODO|FIXME|HACK|XXX)\b/.test(line)){
+      issues.push({line:i+1,type:'info',
+        msg:`💡 Dedektif diyor ki: "Satır ${i+1}'de bir '${line.match(/(TODO|FIXME|HACK|XXX)/)[1]}' notu buldum. Birileri burada bitmemiş iş bırakmış! Bu notları çözüme kavuşturmayı unutma."`,
+        code:line
+      });
+      score-=1;
+    }
+  });
+
+  // Duplicate lines (not empty, not just braces)
+  const meaningful=lines.map((l,i)=>({text:l.trim(),ln:i+1})).filter(x=>x.text.length>3 && !/^[{}()\[\]]+$/.test(x.text));
+  const seen=new Map();
+  meaningful.forEach(({text,ln})=>{
+    if(seen.has(text)){
+      if(seen.get(text).count===1){
+        issues.push({line:ln,type:'info',
+          msg:`💡 Dedektif diyor ki: "Satır ${ln} ve satır ${seen.get(text).first} aynı kodu içeriyor! Copy-paste dedektifliği yapıyorum. DRY (Don't Repeat Yourself) prensibini hatırla, bu kodu bir fonksiyona taşıyabilirsin."`,
+          code:lines[ln-1]
+        });
+        score-=2;
+      }
+      seen.get(text).count++;
+    } else {
+      seen.set(text,{first:ln,count:1});
+    }
+  });
+
+  // Magic numbers
+  lines.forEach((line,i)=>{
+    const noStr=line.replace(/(["'])(?:(?!\1).)*\1/g,'');
+    const magics=noStr.match(/(?<![.\w])\d{2,}(?!\w)/g);
+    if(magics){
+      magics.forEach(num=>{
+        if(!['100','200','404','500','0','1','10'].includes(num)){
+          issues.push({line:i+1,type:'info',
+            msg:`💡 Dedektif diyor ki: "Satır ${i+1}'de sihirli sayı '${num}' tespit ettim! Bu sayıyı bir sabite (constant) ata ki kodun daha okunabilir olsun. '${num}' ne anlama geliyor? Sadece sen biliyorsun!"`,
+            code:line
+          });
+          score-=1;
+        }
+      });
+    }
+  });
+
+  score=Math.max(0,Math.min(100,score));
+
+  // Sort issues by line number
+  issues.sort((a,b)=>a.line-b.line);
+
+  // Render
+  document.getElementById('results').style.display='block';
+  renderGauge(score);
+  renderCodeView(lines,issues);
+  renderIssues(issues);
+
+  // Scroll to results
+  document.getElementById('results').scrollIntoView({behavior:'smooth'});
+}
+
+function renderGauge(score){
+  const arc=document.getElementById('gaugeArc');
+  const total=251; // approx arc length
+  const fill=total*(score/100);
+  arc.style.strokeDasharray=`${fill} ${total}`;
+  let color,label;
+  if(score>=80){color='var(--success)';label='Temiz kod, bravo! 🎉';}
+  else if(score>=60){color='var(--warning)';label='İdare eder, ama iyileştir! 🔧';}
+  else if(score>=40){color='#ff9800';label='Ciddi sorunlar var! 😬';}
+  else{color='var(--danger)';label='Acil müdahale gerekiyor! 🚑';}
+  arc.style.stroke=color;
+  document.getElementById('gaugeScore').textContent=score;
+  document.getElementById('gaugeScore').style.color=color;
+  document.getElementById('gaugeLabel').textContent=label;
+}
+
+function renderCodeView(lines,issues){
+  const errorLines=new Set(issues.filter(x=>x.type==='error').map(x=>x.line));
+  const warnLines=new Set(issues.filter(x=>x.type==='warn').map(x=>x.line));
+  const el=document.getElementById('codeLines');
+  el.innerHTML=lines.map((line,i)=>{
+    const ln=i+1;
+    const isError=errorLines.has(ln);
+    const isWarn=warnLines.has(ln);
+    const cls=isError?'code-line error-line':isWarn?'code-line error-line':'code-line';
+    return `<div class="${cls}"><span class="code-gutter">${ln}</span><span class="code-content">${esc(line)||' '}</span></div>`;
+  }).join('');
+}
+
+function renderIssues(issues){
+  const el=document.getElementById('issuesList');
+  if(!issues.length){
+    el.innerHTML='<div class="no-issues">✅ Dedektif hiçbir suçlu bulamadı! Kodun tertemiz!</div>';
+    return;
+  }
+  el.innerHTML=issues.map(issue=>`
+    <div class="issue ${issue.type}">
+      <div class="issue-line">📍 Satır ${issue.line}</div>
+      <div class="issue-msg">${issue.msg}</div>
+      <div class="issue-code">${esc(issue.code)}</div>
+    </div>
+  `).join('');
+}
+</script>
+</body>
+</html>

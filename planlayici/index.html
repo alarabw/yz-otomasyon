@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Akıllı Planlayıcı</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0f0f1a;--surface:#1a1a2e;--card:#22223a;--card-hover:#2a2a4a;
+  --text:#e0e0e0;--text-muted:#888;--accent:#6c63ff;--accent2:#a78bfa;
+  --success:#00c9a7;--warning:#fbbf24;--danger:#ff6b6b;
+  --shadow:0 8px 32px rgba(0,0,0,.4);--radius:16px;
+  --easy:#00c9a7;--medium:#fbbf24;--hard:#ff6b6b;
+}
+[data-theme="light"]{
+  --bg:#f0f2f5;--surface:#fff;--card:#fff;--card-hover:#f7f7ff;
+  --text:#1a1a2e;--text-muted:#666;--shadow:0 4px 20px rgba(0,0,0,.08);
+}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;transition:all .3s;padding:20px}
+.top-bar{display:flex;justify-content:space-between;align-items:center;max-width:800px;margin:0 auto 30px;gap:10px;flex-wrap:wrap}
+.back-btn{
+  display:inline-flex;align-items:center;gap:6px;padding:10px 18px;
+  background:var(--surface);color:var(--text);border:none;border-radius:12px;
+  cursor:pointer;font-size:.95rem;text-decoration:none;box-shadow:var(--shadow);transition:all .3s;
+}
+.back-btn:hover{transform:translateX(-3px)}
+.theme-toggle{
+  background:var(--surface);border:none;color:var(--text);width:44px;height:44px;
+  border-radius:50%;cursor:pointer;font-size:20px;box-shadow:var(--shadow);transition:all .3s;
+}
+.theme-toggle:hover{transform:scale(1.1)}
+h1{text-align:center;font-size:clamp(1.5rem,4vw,2.2rem);font-weight:800;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:8px}
+.motivation{text-align:center;color:var(--text-muted);margin-bottom:30px;font-size:.95rem;font-style:italic}
+.container{max-width:800px;margin:0 auto}
+/* Energy */
+.energy-section{background:var(--surface);border-radius:var(--radius);padding:24px;margin-bottom:24px;box-shadow:var(--shadow)}
+.energy-section h3{margin-bottom:14px;font-size:1rem}
+.energy-btns{display:flex;gap:10px;flex-wrap:wrap}
+.energy-btn{
+  flex:1;min-width:100px;padding:12px;border:2px solid transparent;border-radius:12px;
+  background:var(--card);color:var(--text);cursor:pointer;font-size:.9rem;font-weight:600;
+  transition:all .3s;text-align:center;
+}
+.energy-btn:hover{transform:translateY(-2px)}
+.energy-btn.active[data-level="low"]{border-color:var(--easy);background:rgba(0,201,167,.15)}
+.energy-btn.active[data-level="mid"]{border-color:var(--warning);background:rgba(251,191,36,.15)}
+.energy-btn.active[data-level="high"]{border-color:var(--danger);background:rgba(255,107,107,.15)}
+/* Add task */
+.add-section{background:var(--surface);border-radius:var(--radius);padding:24px;margin-bottom:24px;box-shadow:var(--shadow)}
+.add-section h3{margin-bottom:14px;font-size:1rem}
+.add-row{display:flex;gap:10px;flex-wrap:wrap}
+.add-row input{
+  flex:1;min-width:180px;padding:12px 16px;border:1px solid rgba(255,255,255,.1);
+  border-radius:12px;background:var(--card);color:var(--text);font-size:.95rem;outline:none;
+}
+[data-theme="light"] .add-row input{border-color:rgba(0,0,0,.1)}
+.add-row input:focus{border-color:var(--accent)}
+.add-row select{
+  padding:12px;border:1px solid rgba(255,255,255,.1);border-radius:12px;
+  background:var(--card);color:var(--text);font-size:.95rem;outline:none;cursor:pointer;
+}
+[data-theme="light"] .add-row select{border-color:rgba(0,0,0,.1)}
+.add-btn{
+  padding:12px 24px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#fff;border:none;border-radius:12px;cursor:pointer;font-size:.95rem;font-weight:600;
+  transition:all .3s;white-space:nowrap;
+}
+.add-btn:hover{transform:translateY(-2px);box-shadow:0 4px 15px rgba(108,99,255,.4)}
+/* Pomodoro */
+.pomodoro{background:var(--surface);border-radius:var(--radius);padding:24px;margin-bottom:24px;box-shadow:var(--shadow);text-align:center}
+.pomodoro h3{margin-bottom:14px;font-size:1rem}
+.pomo-display{font-size:3rem;font-weight:800;font-variant-numeric:tabular-nums;margin-bottom:16px;letter-spacing:2px}
+.pomo-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.pomo-btn{
+  padding:10px 22px;border:none;border-radius:10px;cursor:pointer;
+  font-size:.9rem;font-weight:600;transition:all .3s;
+}
+.pomo-start{background:var(--success);color:#fff}
+.pomo-pause{background:var(--warning);color:#1a1a2e}
+.pomo-reset{background:var(--danger);color:#fff}
+.pomo-btn:hover{transform:translateY(-2px)}
+.pomo-label{color:var(--text-muted);font-size:.85rem;margin-top:10px}
+/* Tasks */
+.tasks-section h3{margin-bottom:14px;font-size:1rem;display:flex;align-items:center;gap:8px}
+.task-count{
+  background:var(--accent);color:#fff;font-size:.75rem;padding:2px 10px;
+  border-radius:20px;font-weight:700;
+}
+.task-list{display:flex;flex-direction:column;gap:10px}
+.task-item{
+  background:var(--surface);border-radius:14px;padding:16px 20px;
+  display:flex;align-items:center;gap:14px;box-shadow:var(--shadow);
+  transition:all .3s;border-left:4px solid transparent;
+}
+.task-item[data-diff="easy"]{border-left-color:var(--easy)}
+.task-item[data-diff="medium"]{border-left-color:var(--warning)}
+.task-item[data-diff="hard"]{border-left-color:var(--danger)}
+.task-item.done{opacity:.5}
+.task-item.done .task-name{text-decoration:line-through}
+.task-item.highlighted{animation:pulse 1.5s ease infinite}
+@keyframes pulse{0%,100%{box-shadow:var(--shadow)}50%{box-shadow:0 0 20px rgba(0,201,167,.3)}}
+.task-check{
+  width:24px;height:24px;border:2px solid var(--text-muted);border-radius:50%;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:all .3s;flex-shrink:0;font-size:14px;
+}
+.task-check:hover{border-color:var(--success)}
+.task-item.done .task-check{background:var(--success);border-color:var(--success);color:#fff}
+.task-name{flex:1;font-size:.95rem}
+.task-diff{
+  font-size:.75rem;padding:4px 10px;border-radius:8px;font-weight:600;white-space:nowrap;
+}
+.task-diff.easy{background:rgba(0,201,167,.15);color:var(--easy)}
+.task-diff.medium{background:rgba(251,191,36,.15);color:var(--warning)}
+.task-diff.hard{background:rgba(255,107,107,.15);color:var(--danger)}
+.task-del{
+  background:none;border:none;color:var(--text-muted);cursor:pointer;
+  font-size:1.1rem;transition:all .3s;padding:4px;
+}
+.task-del:hover{color:var(--danger);transform:scale(1.2)}
+.empty{text-align:center;color:var(--text-muted);padding:40px;font-size:.95rem}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="top-bar">
+    <a href="../index.html" class="back-btn">← Geri</a>
+    <button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+  </div>
+  <h1>📋 Akıllı Planlayıcı</h1>
+  <p class="motivation" id="motivation"></p>
+
+  <div class="energy-section">
+    <h3>⚡ Enerji Seviyen</h3>
+    <div class="energy-btns">
+      <button class="energy-btn" data-level="low" onclick="setEnergy('low')">😴 Düşük</button>
+      <button class="energy-btn" data-level="mid" onclick="setEnergy('mid')">😊 Orta</button>
+      <button class="energy-btn" data-level="high" onclick="setEnergy('high')">🔥 Yüksek</button>
+    </div>
+  </div>
+
+  <div class="add-section">
+    <h3>➕ Yeni Görev Ekle</h3>
+    <div class="add-row">
+      <input type="text" id="taskInput" placeholder="Görev adı..." onkeydown="if(event.key==='Enter')addTask()">
+      <select id="taskDiff">
+        <option value="easy">Kolay</option>
+        <option value="medium">Orta</option>
+        <option value="hard">Zor</option>
+      </select>
+      <button class="add-btn" onclick="addTask()">Ekle</button>
+    </div>
+  </div>
+
+  <div class="pomodoro">
+    <h3>🍅 Pomodoro Sayacı</h3>
+    <div class="pomo-display" id="pomoDisplay">25:00</div>
+    <div class="pomo-btns">
+      <button class="pomo-btn pomo-start" onclick="pomoStart()">▶ Başlat</button>
+      <button class="pomo-btn pomo-pause" onclick="pomoPause()">⏸ Duraklat</button>
+      <button class="pomo-btn pomo-reset" onclick="pomoReset()">⏹ Sıfırla</button>
+    </div>
+    <p class="pomo-label" id="pomoLabel">Çalışma süresi: 25 dakika</p>
+  </div>
+
+  <div class="tasks-section">
+    <h3>📝 Görevler <span class="task-count" id="taskCount">0</span></h3>
+    <div class="task-list" id="taskList"></div>
+  </div>
+</div>
+
+<script>
+// Theme
+function toggleTheme(){
+  const t=document.documentElement.getAttribute('data-theme')==='light'?'':'light';
+  document.documentElement.setAttribute('data-theme',t);
+  document.querySelector('.theme-toggle').textContent=t==='light'?'☀️':'🌙';
+  localStorage.setItem('theme',t);
+}
+(()=>{const s=localStorage.getItem('theme');if(s){document.documentElement.setAttribute('data-theme',s);document.querySelector('.theme-toggle').textContent=s==='light'?'☀️':'🌙';}})();
+
+// Motivation
+function getMotivation(){
+  const h=new Date().getHours();
+  const tips=[
+    [5,'Erken kalkan yol alır! ☀️ Bugün harika şeyler başaracaksın.'],
+    [9,'Günaydın! ☕ Kahveni al ve en zor göreve başla.'],
+    [12,'Öğle molası yaklaşıyor! 🍽️ Biraz daha dayanabilirsin.'],
+    [14,'Öğleden sonra enerjini topla! 💪 Kısa bir yürüyüş iyi gelir.'],
+    [17,'Akşam yaklaşıyor! 🌅 Son sprint zamanı, bitir gitsin!'],
+    [20,'Gece mesaisi! 🌙 Yarın erken kalkmayı unutma.'],
+    [23,'Bu saatte mi çalışıyorsun? 😱 Biraz uyu, yarın da gün var!'],
+  ];
+  let msg='Yeni bir gün, yeni fırsatlar! 🌟';
+  for(const[hour,tip] of tips){if(h>=hour) msg=tip;}
+  return msg;
+}
+document.getElementById('motivation').textContent=getMotivation();
+
+// Energy
+let energy=localStorage.getItem('planner_energy')||'mid';
+function setEnergy(level){
+  energy=level;
+  localStorage.setItem('planner_energy',level);
+  document.querySelectorAll('.energy-btn').forEach(b=>b.classList.toggle('active',b.dataset.level===level));
+  renderTasks();
+}
+document.querySelectorAll('.energy-btn').forEach(b=>b.classList.toggle('active',b.dataset.level===energy));
+
+// Tasks
+let tasks=JSON.parse(localStorage.getItem('planner_tasks')||'[]');
+function saveTasks(){localStorage.setItem('planner_tasks',JSON.stringify(tasks))}
+
+function addTask(){
+  const input=document.getElementById('taskInput');
+  const name=input.value.trim();
+  if(!name)return;
+  const diff=document.getElementById('taskDiff').value;
+  tasks.push({id:Date.now(),name,diff,done:false});
+  saveTasks();renderTasks();input.value='';input.focus();
+}
+
+function toggleTask(id){
+  const t=tasks.find(x=>x.id===id);if(t)t.done=!t.done;
+  saveTasks();renderTasks();
+}
+
+function deleteTask(id){
+  tasks=tasks.filter(x=>x.id!==id);
+  saveTasks();renderTasks();
+}
+
+function sortTasks(list){
+  const order={easy:1,medium:2,hard:3};
+  const rev=energy==='high';
+  return [...list].sort((a,b)=>{
+    if(a.done!==b.done)return a.done?1:-1;
+    const diff=order[a.diff]-order[b.diff];
+    return rev?-diff:diff;
+  });
+}
+
+function renderTasks(){
+  const el=document.getElementById('taskList');
+  const sorted=sortTasks(tasks);
+  const pending=tasks.filter(t=>!t.done).length;
+  document.getElementById('taskCount').textContent=pending;
+  if(!sorted.length){el.innerHTML='<div class="empty">Henüz görev eklenmedi 📭</div>';return;}
+  const diffLabel={easy:'Kolay',medium:'Orta',hard:'Zor'};
+  // Highlight easy tasks when low energy
+  el.innerHTML=sorted.map(t=>{
+    const hl=energy==='low'&&t.diff==='easy'&&!t.done?' highlighted':'';
+    return `<div class="task-item${t.done?' done':''}${hl}" data-diff="${t.diff}">
+      <div class="task-check" onclick="toggleTask(${t.id})">${t.done?'✓':''}</div>
+      <span class="task-name">${esc(t.name)}</span>
+      <span class="task-diff ${t.diff}">${diffLabel[t.diff]}</span>
+      <button class="task-del" onclick="deleteTask(${t.id})" title="Sil">🗑️</button>
+    </div>`;
+  }).join('');
+}
+function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+renderTasks();
+
+// Pomodoro
+let pomoTime=25*60,pomoInterval=null,pomoRunning=false,pomoIsBreak=false;
+function updatePomoDisplay(){
+  const m=Math.floor(pomoTime/60).toString().padStart(2,'0');
+  const s=(pomoTime%60).toString().padStart(2,'0');
+  document.getElementById('pomoDisplay').textContent=`${m}:${s}`;
+}
+function pomoStart(){
+  if(pomoRunning)return;pomoRunning=true;
+  pomoInterval=setInterval(()=>{
+    if(pomoTime<=0){
+      clearInterval(pomoInterval);pomoRunning=false;
+      if(!pomoIsBreak){pomoIsBreak=true;pomoTime=5*60;document.getElementById('pomoLabel').textContent='Mola süresi: 5 dakika 🎉';updatePomoDisplay();}
+      else{pomoIsBreak=false;pomoTime=25*60;document.getElementById('pomoLabel').textContent='Çalışma süresi: 25 dakika';updatePomoDisplay();}
+      try{new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1bW2Fna3N7goqRl5yal5KMhoB6dXFua2ppa25yeH6Ei5CTlZeZmZiWkY2Ig3x3c3Bub3F0eH6Ei4+TlZeYmJeVkY2IhH97eHV0dHV3en6Ch4uOkZOVlpaWlJGOioaDgH17e3t8fX+ChYiLjZCRk5SUlJOSkI6LiYeFhIODg4OEhYeIioyNj5CRkpOTk5OSkg==').play();}catch(e){}
+      return;
+    }
+    pomoTime--;updatePomoDisplay();
+  },1000);
+}
+function pomoPause(){if(pomoRunning){clearInterval(pomoInterval);pomoRunning=false;}}
+function pomoReset(){clearInterval(pomoInterval);pomoRunning=false;pomoIsBreak=false;pomoTime=25*60;document.getElementById('pomoLabel').textContent='Çalışma süresi: 25 dakika';updatePomoDisplay();}
+</script>
+</body>
+</html>
